@@ -1,36 +1,36 @@
-#include "DxLib.h"
+ï»¿#include "DxLib.h"
 #include <vector>
 #include <cmath>
 #include <random>
 
 #define WIN_MAX_X 600
-#define WIN_MAX_Y 700
+#define WIN_MAX_Y 800
 #define BALL_RADIUS 5.5
 #define GRAVITY 1.0f
-#define BOUNCE 0.5f       // ’µ‚Ë•Ô‚èŒW”
+#define BOUNCE 0.5f       // è·³ã­è¿”ã‚Šä¿‚æ•°
 
-#define PI 3.1415926535                 // ‰~ü—¦
+#define PI 3.1415926535                 // å††å‘¨ç‡
 
-// ‹Ê‚Ì\‘¢‘Ì
+// ç‰ã®æ§‹é€ ä½“
 struct Ball {
     float x, y;
     float vx, vy;
     bool active;
 };
 
-// “B‚Ì\‘¢‘Ì
+// é‡˜ã®æ§‹é€ ä½“
 struct Pin {
     float x, y;
     float radius;
 };
 
-// “B‚Ì\‘¢‘Ì
+// é‡˜ã®æ§‹é€ ä½“
 struct Pin2 {
     float x, y;
     float radius;
 };
 
-// “–‚½‚èŒŠ‚Ì\‘¢‘Ì
+// å½“ãŸã‚Šç©´ã®æ§‹é€ ä½“
 struct Pocket {
     float x, y;
     float radius;
@@ -39,15 +39,15 @@ struct Pocket {
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
     ChangeWindowMode(TRUE);
     SetWindowInitPosition(0, 0);
-    SetWindowText("‚Ü‚º‚»‚Îƒtƒ@ƒ“ƒ^ƒXƒeƒBƒbƒN");
+    SetWindowText("ã¾ãœãã°ãƒ•ã‚¡ãƒ³ã‚¿ã‚¹ãƒ†ã‚£ãƒƒã‚¯");
     SetGraphMode(WIN_MAX_X, WIN_MAX_Y, 32);
-    SetBackgroundColor(255, 255, 255);				//”wŒiF
+    SetBackgroundColor(255, 255, 255);				//èƒŒæ™¯è‰²
     if (DxLib_Init() == -1) return -1;
     SetDrawScreen(DX_SCREEN_BACK);
 
-    // €”õiŠÖ”‚ÌŠO‚â‰Šú‰»‚Éˆê“x‚¾‚¯s‚¤j
+    // æº–å‚™ï¼ˆé–¢æ•°ã®å¤–ã‚„åˆæœŸåŒ–æ™‚ã«ä¸€åº¦ã ã‘è¡Œã†ï¼‰
     std::random_device rd;
-    std::mt19937 gen(rd()); // ‚«”\‚È—”¶¬Ší
+    std::mt19937 gen(rd()); // é«˜æ€§èƒ½ãªä¹±æ•°ç”Ÿæˆå™¨
 
     std::vector<Ball> balls;
     std::vector<Pin> pins;
@@ -56,79 +56,119 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
     int score = 0;
     int shotTimer = 0;
 
-    // --- “B‚Ì”z’u (ƒpƒ`ƒ“ƒR‚ç‚µ‚¢ƒŒƒCƒAƒEƒg) ---
+    // --- é‡˜ã®é…ç½® (ãƒ‘ãƒãƒ³ã‚³ã‚‰ã—ã„ãƒ¬ã‚¤ã‚¢ã‚¦ãƒˆ) ---
 
-// 1. “V“B (ˆê”Ôã‚ÌƒA[ƒ`)
+// 1. å¤©é‡˜ (ä¸€ç•ªä¸Šã®ã‚¢ãƒ¼ãƒ)
     for (int i = 0; i < 300; ++i) {
-        float angle = PI + (PI * i / 300.0f); // 180“x‚©‚ç360“x‚Ü‚Å
+        float angle = PI + (PI * i / 300.0f); // 180åº¦ã‹ã‚‰360åº¦ã¾ã§
         float px = 300.0f + cos(angle) * 250.0f;
         float py = 300.0f + sin(angle) * 250.0f;
         pins2.push_back({ px, py, 3.0f });
     }
 
-    // 2. R“B (’†‰›‚ÖŒü‚©‚¤Î‚ß‚Ìƒ‰ƒCƒ“)
-    for (int i = 0; i < 20; ++i) {
-        // ¶‘¤
-        pins2.push_back({ 100.0f + i * 5.0f, 325.0f + i * 2.5f, 3.0f });
+    // 2. ä¸­å¤®ã«è¡ŒããŸã‚ã®é‡˜
+    for (int i = 0; i < 15; ++i) {
+        // iã‚’0.0ã€œ1.0ã®ç¯„å›²ã«æ­£è¦åŒ–ï¼ˆ20å€‹ãªã‚‰ 19.0f ã§å‰²ã‚‹ã¨æ­£ç¢ºã§ã™ï¼‰
+        float t = i / 49.0f;
+
+        // px: å³æ–¹å‘ã«é€²ã‚€ï¼ˆ100ã‹ã‚‰ã‚¹ã‚¿ãƒ¼ãƒˆã—ã¦å³ã¸ï¼‰
+        float px = 185.0f - (t * t) * 200.0f;
+
+        // py: ã€ä¿®æ­£ãƒã‚¤ãƒ³ãƒˆã€‘ä¸Šæ–¹å‘ã«é€²ã‚€ï¼ˆãƒã‚¤ãƒŠã‚¹ã«ã™ã‚‹ï¼‰
+        // 300.0f ã‚’ã‚¹ã‚¿ãƒ¼ãƒˆåœ°ç‚¹ã¨ã—ã¦ã€å³ã«è¡Œãã»ã©ï¼ˆtãŒå¢—ãˆã‚‹ã»ã©ï¼‰ä¸Šã«ä¸ŠãŒã‚Šã¾ã™
+        float py = 415.0f - i * 15.0f;
+
+        pins.push_back({ px, py, 2.5f });
+    }
+    for (int i = 0; i < 12; ++i) {
+        // iã‚’0.0ã€œ1.0ã®ç¯„å›²ã«æ­£è¦åŒ–ï¼ˆ20å€‹ãªã‚‰ 19.0f ã§å‰²ã‚‹ã¨æ­£ç¢ºã§ã™ï¼‰
+        float t = i / 24.0f;
+
+        // px: å³æ–¹å‘ã«é€²ã‚€ï¼ˆ100ã‹ã‚‰ã‚¹ã‚¿ãƒ¼ãƒˆã—ã¦å³ã¸ï¼‰
+        float px = 125.0f + (t * t) * 200.0f;
+
+        // py: ã€ä¿®æ­£ãƒã‚¤ãƒ³ãƒˆã€‘ä¸Šæ–¹å‘ã«é€²ã‚€ï¼ˆãƒã‚¤ãƒŠã‚¹ã«ã™ã‚‹ï¼‰
+        // 300.0f ã‚’ã‚¹ã‚¿ãƒ¼ãƒˆåœ°ç‚¹ã¨ã—ã¦ã€å³ã«è¡Œãã»ã©ï¼ˆtãŒå¢—ãˆã‚‹ã»ã©ï¼‰ä¸Šã«ä¸ŠãŒã‚Šã¾ã™
+        float py = 325.0f + i * 10.0f;
+
+        pins.push_back({ px, py, 2.5f });
     }
 
-    // 3. ŒÑ (‚Í‚©‚ÜF’†‰›‰º‚Ì‹tOŠpŒ`)
-    float hakama_x[2] = { 150.0f, 450.0f }; // ¶‰E2‚©Š
+    // 3. è¢´ (ã¯ã‹ã¾ï¼šä¸­å¤®ä¸‹ã®é€†ä¸‰è§’å½¢)
+    float hakama_x[2] = { 175.0f, 425.0f }; // å·¦å³2ã‹æ‰€
     for (int k = 0; k < 2; ++k) {
-        for (int i = 0; i < 3; ++i) {
+        for (int i = 0; i < 5; ++i) {
             for (int j = 0; j <= i; ++j) {
-                float px = hakama_x[k] + j * 50.0f - i * 25.0f;
-                float py = 550.0f + i * 25.0f;
-                pins.push_back({ px, py, 5.0f });
+                float px = hakama_x[k] + j * 40.0f - i * 20.0f;
+                float py = 675.0f + i * 20.0f;
+                pins.push_back({ px, py, 2.5f });
             }
         }
     }
 
-    // 4. ƒoƒ‰“B (’†‰›‚Ìƒ‰ƒ“ƒ_ƒ€‚ÈáŠQ•¨)
-    for (int i = 0; i < 6; ++i) {
-        for (int j = 0; j < 7; ++j) {
-            float px = 140.0f + j * 50.0f + (i % 2 * 25.0f);
-            float py = 375.0f + i * 27.5f;
+    //4 ä¸­å¤®ã«å‘ã‘ã¦ã®æ–œã‚ã‚¸ã‚°ã‚¶ã‚°é‡˜
+    for (int i = 0; i < 8; ++i) { // ç¸¦ã®åšã¿ï¼ˆ6æ®µï¼‰
+        for (int j = 0; j < 6; ++j) { // æ¨ªã®åºƒãŒã‚Šï¼ˆ12åˆ—ã«æ‹¡å¤§ï¼‰
+
+            // é€²æ—ç‡ï¼ˆåˆ—æ•°ã«åˆã‚ã›ã¦åˆ†æ¯ã‚’èª¿æ•´ï¼‰
+            float t = j / 9.0f;
+
+            // 1. ãƒ™ãƒ¼ã‚¹ã¨ãªã‚‹ãƒ¯ã‚¤ãƒ‰ãªæ›²ç·š
+            // 100.0fã‹ã‚‰ã‚¹ã‚¿ãƒ¼ãƒˆã—ã¦ã€æ¨ªã«å¤§ãã300pxã»ã©åºƒã’ã‚‹
+            float baseX = 150.0f + j * 50.0f;
+
+            // 2. å³ä¸‹ä¸‹ãŒã‚Šã®æ›²ç·šï¼ˆyåº§æ¨™ï¼‰
+            // å¹…ã‚’å‡ºã™ãŸã‚ã«è½å·®ã‚’120.0fã«åºƒã’ã€iï¼ˆæ®µæ•°ï¼‰ã«ã‚ˆã‚‹ç¸¦ã®é–“éš”ã‚‚åŠ ç®—
+            float baseY = 450.0f + (t * t) * 200.0f + (i * 30.0f);
+
+            // 3. ã‚¸ã‚°ã‚¶ã‚°ï¼ˆåƒé³¥é…ç½®ï¼‰
+            // å¶æ•°è¡Œã¨å¥‡æ•°è¡Œã§15pxï¼ˆé‡˜ã®é–“éš”ã®åŠåˆ†ç¨‹åº¦ï¼‰ãšã‚‰ã™
+            float zigzagOffset = (i % 2 == 0) ? 0.0f : 20.0f;
+
+            float px = baseX + zigzagOffset;
+            float py = baseY;
+
             pins.push_back({ px, py, 2.5f });
         }
     }
+    
 
-    // --- “–‚½‚èŒŠ‚Ì”z’u ---
-    pockets.push_back({ 300, 600, 20.0f }); // ’†‰›‚Ì“–‚½‚è
+    // --- å½“ãŸã‚Šç©´ã®é…ç½® ---
+    pockets.push_back({ 300, 750, 22.5f }); // ä¸­å¤®ã®å½“ãŸã‚Š
 
     while (ProcessMessage() == 0 && CheckHitKey(KEY_INPUT_ESCAPE) == 0) {
         ClearDrawScreen();
 
-        // 1. ‹Ê‚Ì‘Å‚¿o‚µ (¶ƒNƒŠƒbƒN‚Å¶‘Å‚¿)
+        // 1. ç‰ã®æ‰“ã¡å‡ºã— (å·¦ã‚¯ãƒªãƒƒã‚¯ã§å·¦æ‰“ã¡)
         if ((GetMouseInput() & MOUSE_INPUT_LEFT) != 0 && shotTimer <= 0) {
-            // ¶‰º‚Ì”­Ë‘ä‚©‚ç‘Å‚¿o‚µ
+            // å·¦ä¸‹ã®ç™ºå°„å°ã‹ã‚‰æ‰“ã¡å‡ºã—
             float r = (float)rand() / RAND_MAX + 3.0f;
             float vx = ((float)rand() / RAND_MAX) * 2.5f;
             Ball b = { 20, 650, r, -30.0f + vx, true };
             balls.push_back(b);
-            shotTimer = 40; // ”­ËŠÔŠu
+            shotTimer = 40; // ç™ºå°„é–“éš”
         }
-        //‰E‘Å‚¿‚Ì‚ÍˆĞ—Í4.0fA-50.0f
+        //å³æ‰“ã¡ã®æ™‚ã¯å¨åŠ›4.0fã€-50.0f
         else if ((GetMouseInput() & MOUSE_INPUT_RIGHT) != 0 && shotTimer <= 0) {
-            // ¶‰º‚Ì”­Ë‘ä‚©‚ç‘Å‚¿o‚µ
+            // å·¦ä¸‹ã®ç™ºå°„å°ã‹ã‚‰æ‰“ã¡å‡ºã—
             Ball b = { 20, 650, 4.0f , -50.0f, true };
             balls.push_back(b);
-            shotTimer = 40; // ”­ËŠÔŠu
+            shotTimer = 40; // ç™ºå°„é–“éš”
         }
         if (shotTimer > 0) shotTimer--;
 
-        // 2. XVˆ— (•¨—‰‰Z‚Ì¸“x‚ğã‚°‚é‚½‚ß3‰ñ‚É•ª‚¯‚ÄŒvZ)
+        // 2. æ›´æ–°å‡¦ç† (ç‰©ç†æ¼”ç®—ã®ç²¾åº¦ã‚’ä¸Šã’ã‚‹ãŸã‚3å›ã«åˆ†ã‘ã¦è¨ˆç®—)
         int subSteps = 3;
         for (int s = 0; s < subSteps; ++s) {
             for (auto& b : balls) {
                 if (!b.active) continue;
 
-                // 1/subSteps •ª‚ÌˆÚ“®‚Æd—Í
+                // 1/subSteps åˆ†ã®ç§»å‹•ã¨é‡åŠ›
                 b.vy += GRAVITY / (float)subSteps;
                 b.x += b.vx / (float)subSteps;
                 b.y += b.vy / (float)subSteps;
 
-                // --- “B(pins)‚Æ‚ÌÕ“Ë”»’è ---
+                // --- é‡˜(pins)ã¨ã®è¡çªåˆ¤å®š ---
                 for (const auto& pin : pins) {
                     float dx = b.x - pin.x;
                     float dy = b.y - pin.y;
@@ -141,7 +181,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
                         float ny = dy / dist;
                         float dot = b.vx * nx + b.vy * ny;
 
-                        if (dot < 0) { // “B‚ÉŒü‚©‚Á‚Ä‚¢‚é‚Ì‚İ”½Ë
+                        if (dot < 0) { // é‡˜ã«å‘ã‹ã£ã¦ã„ã‚‹æ™‚ã®ã¿åå°„
                             b.vx = (b.vx - 2 * dot * nx) * BOUNCE;
                             b.vy = (b.vy - 2 * dot * ny) * BOUNCE;
                         }
@@ -150,7 +190,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
                     }
                 }
 
-                // --- “V“B(pins2)‚Æ‚ÌÕ“Ë”»’è ---
+                // --- å¤©é‡˜(pins2)ã¨ã®è¡çªåˆ¤å®š ---
                 for (const auto& p2 : pins2) {
                     float dx = b.x - p2.x;
                     float dy = b.y - p2.y;
@@ -163,7 +203,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
                         float ny = dy / dist;
                         float dot = b.vx * nx + b.vy * ny;
 
-                        if (dot < 0) { // ”½Ëˆ—‚ğ’Ç‰Á
+                        if (dot < 0) { // åå°„å‡¦ç†ã‚’è¿½åŠ 
                             b.vx = (b.vx - 2 * dot * nx);
                             b.vy = (b.vy - 2 * dot * ny);
                         }
@@ -172,48 +212,48 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
                     }
                 }
 
-                // --- “–‚½‚èŒŠ”»’è ---
+                // --- å½“ãŸã‚Šç©´åˆ¤å®š ---
                 for (const auto& pocket : pockets) {
                     float dx = b.x - pocket.x;
                     float dy = b.y - pocket.y;
                     if (sqrt(dx * dx + dy * dy) < pocket.radius) {
                         score += 10;
                         b.active = false;
-                        break; // ŒŠ‚É“ü‚Á‚½‚ç‚±‚Ì‹Ê‚ÌƒTƒuƒXƒeƒbƒv‚ÍI—¹
+                        break; // ç©´ã«å…¥ã£ãŸã‚‰ã“ã®ç‰ã®ã‚µãƒ–ã‚¹ãƒ†ãƒƒãƒ—ã¯çµ‚äº†
                     }
                 }
 
-                // --- ‹Ê“¯m‚ÌÕ“Ë”»’è ---
+                // --- ç‰åŒå£«ã®è¡çªåˆ¤å®š ---
                 for (size_t i = 0; i < balls.size(); ++i) {
                     if (!balls[i].active) continue;
-                    for (size_t j = i + 1; j < balls.size(); ++j) { // d•¡”»’è‚ğ”ğ‚¯‚é‚½‚ß i+1 ‚©‚ç
+                    for (size_t j = i + 1; j < balls.size(); ++j) { // é‡è¤‡åˆ¤å®šã‚’é¿ã‘ã‚‹ãŸã‚ i+1 ã‹ã‚‰
                         if (!balls[j].active) continue;
 
                         float dx = balls[j].x - balls[i].x;
                         float dy = balls[j].y - balls[i].y;
                         float distSq = dx * dx + dy * dy;
-                        float minDist = BALL_RADIUS * 2.0f; // —¼•û‚Ì”¼Œa‚Ì‡Œv
+                        float minDist = BALL_RADIUS * 2.0f; // ä¸¡æ–¹ã®åŠå¾„ã®åˆè¨ˆ
 
                         if (distSq < minDist * minDist) {
                             float dist = sqrt(distSq);
-                            if (dist == 0) continue; // À•W‚ªŠ®‘S‚Éd‚È‚Á‚½ê‡‚Ì‰ñ”ğ
+                            if (dist == 0) continue; // åº§æ¨™ãŒå®Œå…¨ã«é‡ãªã£ãŸå ´åˆã®å›é¿
 
-                            float nx = dx / dist; // –@ü
+                            float nx = dx / dist; // æ³•ç·š
                             float ny = dy / dist;
 
-                            // 1. d‚È‚è‚ğ‰ğÁi‰Ÿ‚µo‚µj
+                            // 1. é‡ãªã‚Šã‚’è§£æ¶ˆï¼ˆæŠ¼ã—å‡ºã—ï¼‰
                             float overlap = minDist - dist;
                             balls[i].x -= nx * overlap * 0.5f;
                             balls[i].y -= ny * overlap * 0.5f;
                             balls[j].x += nx * overlap * 0.5f;
                             balls[j].y += ny * overlap * 0.5f;
 
-                            // 2. Õ“Ë‰“ši‘Š‘Î‘¬“x‚Ì”½Ëj
+                            // 2. è¡çªå¿œç­”ï¼ˆç›¸å¯¾é€Ÿåº¦ã®åå°„ï¼‰
                             float rvx = balls[j].vx - balls[i].vx;
                             float rvy = balls[j].vy - balls[i].vy;
                             float dot = rvx * nx + rvy * ny;
 
-                            if (dot < 0) { // ‹Ê“¯m‚ª‹ß‚Ã‚¢‚Ä‚¢‚éê‡‚Ì‚İ
+                            if (dot < 0) { // ç‰åŒå£«ãŒè¿‘ã¥ã„ã¦ã„ã‚‹å ´åˆã®ã¿
                                 float f = -(1.0f + BOUNCE) * dot * 0.5f;
                                 balls[i].vx -= f * nx;
                                 balls[i].vy -= f * ny;
@@ -224,28 +264,28 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
                     }
                 }
 
-                // --- •Ç”»’è ---
+                // --- å£åˆ¤å®š ---
                 if (b.x < 0) { b.x = 0; b.vx *= -0.8f; }
                 if (b.x > WIN_MAX_X) { b.x = WIN_MAX_X; b.vx *= -0.8f; }
                 if (b.y > WIN_MAX_Y) b.active = false;
             }
         }
 
-        // 3. •`‰æˆ—
-        // “B
+        // 3. æç”»å‡¦ç†
+        // é‡˜
         for (const auto& pin : pins) {
             DrawCircle((int)pin.x, (int)pin.y, (int)pin.radius, GetColor(175, 175, 0), TRUE);
         }
-        //“V“B(ƒA[ƒ`)
+        //å¤©é‡˜(ã‚¢ãƒ¼ãƒ)
         for (const auto& pin2 : pins2) {
             DrawCircle((int)pin2.x, (int)pin2.y, (int)pin2.radius, GetColor(0, 0, 0), TRUE);
         }
-        // “–‚½‚èŒŠ
+        // å½“ãŸã‚Šç©´
         for (const auto& pocket : pockets) {
             DrawCircle((int)pocket.x, (int)pocket.y, (int)pocket.radius, GetColor(255, 215, 0), FALSE);
             DrawString((int)pocket.x - 20, (int)pocket.y - 8, "CHANCE", GetColor(255, 0, 0));
         }
-        // ‹Ê
+        // ç‰
         for (const auto& b : balls) {
             if (b.active) DrawCircle((int)b.x, (int)b.y, (int)BALL_RADIUS, GetColor(150, 150, 150), TRUE);
         }

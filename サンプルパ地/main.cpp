@@ -1,9 +1,10 @@
 ﻿#include "DxLib.h"
+#include "Effect.h"
 #include <vector>
 #include <cmath>
 #include <random>
 
-#define WIN_MAX_X 600
+#define WIN_MAX_X 1200
 #define WIN_MAX_Y 800
 #define BALL_RADIUS 5.5
 #define GRAVITY 1.0f
@@ -53,10 +54,11 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
     std::vector<Pin> pins;
     std::vector<Pin2> pins2;
     std::vector<Pocket> pockets;
+    EffectManager effect; // 演出管理クラスのインスタンス
     int holdingBalls = 1000; // 初期出玉数
     int shotTimer = 0;
 
-    // --- 釘の配置 (パチンコらしいレイアウト) ---
+    // --- 釘の配置---
 
 // 1. 天釘 (一番上のアーチ)
     for (int i = 0; i < 300; ++i) {
@@ -80,16 +82,16 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
         pins.push_back({ px, py, 2.5f });
     }
-    for (int i = 0; i < 12; ++i) {
+    for (int i = 0; i < 15; ++i) {
         // iを0.0〜1.0の範囲に正規化（20個なら 19.0f で割ると正確です）
-        float t = i / 24.0f;
+        float t = i / 29.0f;
 
         // px: 右方向に進む（100からスタートして右へ）
         float px = 125.0f + (t * t) * 200.0f;
 
         // py: 【修正ポイント】上方向に進む（マイナスにする）
         // 300.0f をスタート地点として、右に行くほど（tが増えるほど）上に上がります
-        float py = 325.0f + i * 10.0f;
+        float py = 315.0f + i * 10.0f;
 
         pins.push_back({ px, py, 2.5f });
     }
@@ -107,19 +109,19 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
     }
 
     //4 中央に向けての斜めジグザグ釘
-    for (int i = 0; i < 8; ++i) { // 縦の厚み（6段）
-        for (int j = 0; j < 6; ++j) { // 横の広がり（12列に拡大）
+    for (int i = 0; i < 10; ++i) { // 縦の厚み（6段）
+        for (int j = 0; j < 8; ++j) { // 横の広がり（12列に拡大）
 
             // 進捗率（列数に合わせて分母を調整）
-            float t = j / 9.0f;
+            float t = j / 14.0f;
 
             // 1. ベースとなるワイドな曲線
             // 100.0fからスタートして、横に大きく300pxほど広げる
-            float baseX = 150.0f + j * 50.0f;
+            float baseX = 150.0f + j * 40.0f;
 
             // 2. 右下下がりの曲線（y座標）
             // 幅を出すために落差を120.0fに広げ、i（段数）による縦の間隔も加算
-            float baseY = 450.0f + (t * t) * 200.0f + (i * 30.0f);
+            float baseY = 450.0f + (t * t) * 200.0f + (i * 20.0f);
 
             // 3. ジグザグ（千鳥配置）
             // 偶数行と奇数行で15px（釘の間隔の半分程度）ずらす
@@ -138,6 +140,9 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
     while (ProcessMessage() == 0 && CheckHitKey(KEY_INPUT_ESCAPE) == 0) {
         ClearDrawScreen();
+
+        //画面真ん中を線で分割
+        DrawBox(598, 0, 602, 800, GetColor(0, 0, 0), TRUE);
 
         // 1. 玉の打ち出し (左クリックで左打ち)
         // 条件に「holdingBalls > 0」を追加
@@ -159,6 +164,15 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
             holdingBalls--; // 出玉を1つ減らす
             shotTimer = 40;
+        }
+
+        // デバッグ用
+        else if ((GetMouseInput() & MOUSE_INPUT_MIDDLE) != 0 && shotTimer <= 0 && holdingBalls > 0) {
+            Ball b = { 300, 600, 4.0f , 0.0f, true };
+            balls.push_back(b);
+
+            holdingBalls--; // 出玉を1つ減らす
+            shotTimer = 1;
         }
 
         if (shotTimer > 0) shotTimer--;
@@ -218,14 +232,16 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
                     }
                 }
 
-                // --- 保留穴判定 ---
+                // --- 保留穴判定 --- (Main.cpp 内のループ)
                 for (const auto& pocket : pockets) {
                     float dx = b.x - pocket.x;
                     float dy = b.y - pocket.y;
                     if (sqrt(dx * dx + dy * dy) < pocket.radius) {
-                        holdingBalls += 5; // 保留に入ることで3個増える
+                        holdingBalls += 5; // 入賞で5発払い出し
                         b.active = false;
-                        break;
+
+                        // ★演出クラスに「保留追加」を通知する
+                        effect.OnPocketIn();
                     }
                 }
 
@@ -277,7 +293,8 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
             }
         }
 
-        // 3. 描画処理
+        // --- 3. 更新と描画 ---
+        effect.Update(holdingBalls); // 演出状態の更新
         // 釘
         for (const auto& pin : pins) {
             DrawCircle((int)pin.x, (int)pin.y, (int)pin.radius, GetColor(175, 175, 0), TRUE);
@@ -298,13 +315,14 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
         // UIの表示
         unsigned int UI_Color = GetColor(0, 0, 0);
-        DrawFormatString(20, 20, UI_Color, "所持玉数: %d 個", holdingBalls);
 
         if (holdingBalls <= 0) {
             DrawString(200, 400, "GAME OVER - 玉切れです", GetColor(255, 0, 0));
         }
 
-        DrawString(20, 40, "マウス左:左打ち \n マウス右:右打ち", UI_Color);
+        DrawString(20, 40, "マウス左:左打ち\nマウス右:右打ち", UI_Color);
+
+        effect.Draw(); // 演出（UI）の描画
 
         ScreenFlip();
     }

@@ -53,7 +53,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
     std::vector<Pin> pins;
     std::vector<Pin2> pins2;
     std::vector<Pocket> pockets;
-    int score = 0;
+    int holdingBalls = 1000; // 初期出玉数
     int shotTimer = 0;
 
     // --- 釘の配置 (パチンコらしいレイアウト) ---
@@ -72,7 +72,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
         float t = i / 49.0f;
 
         // px: 右方向に進む（100からスタートして右へ）
-        float px = 185.0f - (t * t) * 200.0f;
+        float px = 200.0f - (t * t) * 200.0f;
 
         // py: 【修正ポイント】上方向に進む（マイナスにする）
         // 300.0f をスタート地点として、右に行くほど（tが増えるほど）上に上がります
@@ -131,7 +131,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
             pins.push_back({ px, py, 2.5f });
         }
     }
-    
+
 
     // --- 当たり穴の配置 ---
     pockets.push_back({ 300, 750, 22.5f }); // 中央の当たり
@@ -140,21 +140,27 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
         ClearDrawScreen();
 
         // 1. 玉の打ち出し (左クリックで左打ち)
-        if ((GetMouseInput() & MOUSE_INPUT_LEFT) != 0 && shotTimer <= 0) {
-            // 左下の発射台から打ち出し
+        // 条件に「holdingBalls > 0」を追加
+        if ((GetMouseInput() & MOUSE_INPUT_LEFT) != 0 && shotTimer <= 0 && holdingBalls > 0) {
             float r = (float)rand() / RAND_MAX + 3.0f;
             float vx = ((float)rand() / RAND_MAX) * 2.5f;
+
+            // 玉を生成
             Ball b = { 20, 650, r, -30.0f + vx, true };
             balls.push_back(b);
-            shotTimer = 40; // 発射間隔
+
+            holdingBalls--; // 出玉を1つ減らす
+            shotTimer = 40; // 少し連射速度を上げても良いかもしれません
         }
-        //右打ちの時は威力4.0f、-50.0f
-        else if ((GetMouseInput() & MOUSE_INPUT_RIGHT) != 0 && shotTimer <= 0) {
-            // 左下の発射台から打ち出し
+        // 右打ち (同様に条件追加)
+        else if ((GetMouseInput() & MOUSE_INPUT_RIGHT) != 0 && shotTimer <= 0 && holdingBalls > 0) {
             Ball b = { 20, 650, 4.0f , -50.0f, true };
             balls.push_back(b);
-            shotTimer = 40; // 発射間隔
+
+            holdingBalls--; // 出玉を1つ減らす
+            shotTimer = 40;
         }
+
         if (shotTimer > 0) shotTimer--;
 
         // 2. 更新処理 (物理演算の精度を上げるため3回に分けて計算)
@@ -212,14 +218,14 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
                     }
                 }
 
-                // --- 当たり穴判定 ---
+                // --- 保留穴判定 ---
                 for (const auto& pocket : pockets) {
                     float dx = b.x - pocket.x;
                     float dy = b.y - pocket.y;
                     if (sqrt(dx * dx + dy * dy) < pocket.radius) {
-                        score += 10;
+                        holdingBalls += 5; // 保留に入ることで3個増える
                         b.active = false;
-                        break; // 穴に入ったらこの玉のサブステップは終了
+                        break;
                     }
                 }
 
@@ -290,8 +296,15 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
             if (b.active) DrawCircle((int)b.x, (int)b.y, (int)BALL_RADIUS, GetColor(150, 150, 150), TRUE);
         }
 
-        DrawFormatString(20, 20, GetColor(0, 0, 0), "SCORE: %d", score);
-        DrawString(20, 40, _T("SPACE: Shoot Ball"), GetColor(0, 0, 0));
+        // UIの表示
+        unsigned int UI_Color = GetColor(0, 0, 0);
+        DrawFormatString(20, 20, UI_Color, "所持玉数: %d 個", holdingBalls);
+
+        if (holdingBalls <= 0) {
+            DrawString(200, 400, "GAME OVER - 玉切れです", GetColor(255, 0, 0));
+        }
+
+        DrawString(20, 40, "マウス左:左打ち \n マウス右:右打ち", UI_Color);
 
         ScreenFlip();
     }
